@@ -1,0 +1,176 @@
+### ============================================
+### API ТЕСТЫ ДЛЯ СИСТЕМЫ ДОСТИЖЕНИЙ
+### Базовый URL: http://localhost:8080/api (через Nginx)
+### Альтернатива: http://localhost:8000/api (прямой доступ к uvicorn)
+### ============================================
+
+### Переменные окружения
+@baseUrl = http://localhost:8080/api
+@userId = 1
+@achievementId = 1
+
+### ============================================
+### ПОЛЬЗОВАТЕЛИ
+### ============================================
+
+### 1. Получить пользователя по ID
+GET {{baseUrl}}/users/{{userId}}
+Content-Type: application/json
+
+### 2. Получить пользователя по ID (с ошибкой - не существует)
+GET {{baseUrl}}/users/999
+Content-Type: application/json
+
+### ============================================
+### ДОСТИЖЕНИЯ
+### ============================================
+
+### 3. Получить список всех достижений
+GET {{baseUrl}}/achievements
+Content-Type: application/json
+
+### 4. Создать новое достижение
+POST {{baseUrl}}/achievements
+Content-Type: application/json
+
+{
+  "name": "fastapi_master",
+  "points": 150,
+  "description": "Master FastAPI framework"
+}
+
+### 5. Создать достижение с ошибкой (отрицательные очки)
+POST {{baseUrl}}/achievements
+Content-Type: application/json
+
+{
+  "name": "invalid_achievement",
+  "points": -10,
+  "description": "Invalid points"
+}
+
+### 6. Создать достижение с ошибкой (дубликат имени)
+POST {{baseUrl}}/achievements
+Content-Type: application/json
+
+{
+  "name": "first_win",
+  "points": 10,
+  "description": "Duplicate achievement"
+}
+
+### ============================================
+### ВЫДАЧА ДОСТИЖЕНИЙ ПОЛЬЗОВАТЕЛЯМ
+### ============================================
+
+### 7. Выдать достижение пользователю (успешно)
+POST {{baseUrl}}/users/{{userId}}/achievements/{{achievementId}}
+Content-Type: application/json
+
+### 8. Выдать достижение пользователю (дубликат - ожидается 409 Conflict)
+POST {{baseUrl}}/users/{{userId}}/achievements/{{achievementId}}
+Content-Type: application/json
+
+### 9. Выдать достижение несуществующему пользователю
+POST {{baseUrl}}/users/999/achievements/1
+Content-Type: application/json
+
+### 10. Выдать несуществующее достижение
+POST {{baseUrl}}/users/1/achievements/999
+Content-Type: application/json
+
+### ============================================
+### ДОСТИЖЕНИЯ ПОЛЬЗОВАТЕЛЯ С ЛОКАЛИЗАЦИЕЙ
+### ============================================
+
+### 11. Получить достижения пользователя (язык по умолчанию - английский)
+GET {{baseUrl}}/users/{{userId}}/achievements
+Content-Type: application/json
+
+### 12. Получить достижения пользователя на русском языке
+GET {{baseUrl}}/users/{{userId}}/achievements?language=ru
+Content-Type: application/json
+
+### 13. Получить достижения пользователя на английском языке
+GET {{baseUrl}}/users/{{userId}}/achievements?language=en
+Content-Type: application/json
+
+### 14. Получить достижения пользователя с несуществующим языком (fallback на en)
+GET {{baseUrl}}/users/{{userId}}/achievements?language=de
+Content-Type: application/json
+
+### ============================================
+### СТАТИСТИКА
+### ============================================
+
+### 15. Получить полную статистику системы
+GET {{baseUrl}}/stats
+Content-Type: application/json
+
+### ============================================
+### ТЕСТЫ С РАЗНЫМИ ПОЛЬЗОВАТЕЛЯМИ
+### ============================================
+
+### 16. Получить пользователя alice (обычно ID=1)
+GET {{baseUrl}}/users/1
+Content-Type: application/json
+
+### 17. Получить пользователя bob (обычно ID=2)
+GET {{baseUrl}}/users/2
+Content-Type: application/json
+
+### 18. Получить достижения alice на русском
+GET {{baseUrl}}/users/1/achievements?language=ru
+Content-Type: application/json
+
+### 19. Получить достижения bob на английском
+GET {{baseUrl}}/users/2/achievements?language=en
+Content-Type: application/json
+
+### 20. Выдать достижение bob (если есть переводы)
+POST {{baseUrl}}/users/2/achievements/1
+Content-Type: application/json
+
+### ============================================
+### ТЕСТЫ С ПОЛЬЗОВАТЕЛЯМИ, ИМЕЮЩИМИ STREAK
+### ============================================
+
+### 21. Получить пользователя с 7-дневным streak (charlie, ID=3)
+GET {{baseUrl}}/users/3
+Content-Type: application/json
+
+### 22. Получить достижения пользователя с streak на русском
+GET {{baseUrl}}/users/3/achievements?language=ru
+Content-Type: application/json
+
+### 23. Выдать дополнительное достижение пользователю со streak
+POST {{baseUrl}}/users/3/achievements/2
+Content-Type: application/json
+
+### ============================================
+### ПОЛНЫЙ СЦЕНАРИЙ РАБОТЫ
+### ============================================
+
+### 24. Сценарий: Создать достижение -> Выдать пользователю -> Проверить
+### Шаг 1: Создаем новое достижение
+POST {{baseUrl}}/achievements
+Content-Type: application/json
+
+{
+  "name": "test_scenario_achievement",
+  "points": 25,
+  "description": "Test achievement for scenario"
+}
+
+### Шаг 2: Сохраните ID из ответа и используйте в следующем запросе
+### (замените 25 на реальный ID из ответа)
+POST {{baseUrl}}/users/1/achievements/25
+Content-Type: application/json
+
+### Шаг 3: Проверяем, что достижение появилось у пользователя
+GET {{baseUrl}}/users/1/achievements?language=en
+Content-Type: application/json
+
+### 25. Сценарий: Проверка статистики после всех операций
+GET {{baseUrl}}/stats
+Content-Type: application/json
